@@ -47,12 +47,31 @@ zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]-_}={[:upper:][:lower:
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*:descriptions' format '%F{8}%d%f'
-# ssh, scp, sftp, rsync: Tab offers the hosts in ~/.ssh/config only, not every system
-# account (colord, cups-…), every name in /etc/hosts and known_hosts, nor the IPs of
-# its HostName lines.
+# ssh, scp, sftp, rsync: Tab offers the Host names in ~/.ssh/config only, not every system
+# account (colord, cups-…) nor every name in /etc/hosts and known_hosts.
 zstyle -e ':completion:*:(ssh|scp|sftp|rsync|ssh-copy-id):*' hosts 'reply=()'
 zstyle -e ':completion:*:(ssh|scp|sftp|rsync|ssh-copy-id):*' users 'reply=()'
-zstyle ':completion:*:(ssh|scp|sftp|rsync|ssh-copy-id):*:hosts' ignored-patterns '<->.<->.<->.<->'
+# zsh's own _ssh_hosts reads the config a line at a time through a here-string, which is a
+# temp file each: where a virus scanner checks every new file that is ~20 ms a line, 2 s
+# for a 100-line config. This one reads it in one go and takes the Host lines only.
+_ssh_hosts() {
+  local config=$HOME/.ssh/config line key h
+  integer ind idx=1
+  (( ind = ${words[(I)-F]} )) && config=${~words[ind+1]}
+  [[ -r $config ]] || return 1
+  local -a lines=("${(@f)$(<$config)}") hosts
+  while (( idx <= $#lines )); do
+    line=${lines[idx]##[[:space:]]#}
+    key=${line%%[=[:space:]]*}; line=${${line#$key}##[=[:space:]]#}
+    case $key in
+      ((#i)include) lines[idx]=("${(@f)$(cd ~/.ssh && cat ${(z)~line} 2>/dev/null)}"); continue ;;
+      ((#i)host) for h in ${(z)line}; do [[ $h == *[*?!]* ]] || hosts+=$h; done ;;
+    esac
+    (( ++idx ))
+  done
+  (( $#hosts )) && _wanted hosts expl 'remote host name' \
+    compadd -M 'm:{a-zA-Z}={A-Za-z} r:|.=* r:|=*' "$@" -a hosts
+}
 bindkey -M menuselect '^[[Z' reverse-menu-complete   # Shift+Tab goes back
 setopt complete_in_word always_to_end
 
