@@ -51,7 +51,8 @@ readline, yazi keys, the extensions' looks) are in `fk configs`.
 
 ## zsh
 
-`zsh/zshrc` is small: shared history, the bash keys, an arrow-key Tab menu (case-insensitive),
+`zsh/zshrc` is small: shared history, the bash keys, an arrow-key Tab menu (case-insensitive;
+after ssh, scp, sftp and rsync it offers only the `Host` names in `~/.ssh/config`),
 and faded grey suggestions from history (Shift+Tab, → or End accepts, Alt+F one word; Tab is normal completion).
 `~/.zshrc` loads unikit's `shell/init.sh` (its `zsh-hook` part), which loads this layer's
 `shell/init.sh`, which loads `zsh/zshrc` first: zsh gets exactly the same aliases and tools as bash. Your own zsh tweaks go in `~/.zshrc` outside the managed block.

@@ -47,6 +47,12 @@ zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]-_}={[:upper:][:lower:
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' group-name ''
 zstyle ':completion:*:descriptions' format '%F{8}%d%f'
+# ssh, scp, sftp, rsync: Tab offers the hosts in ~/.ssh/config only, not every system
+# account (colord, cups-…), every name in /etc/hosts and known_hosts, nor the IPs of
+# its HostName lines.
+zstyle -e ':completion:*:(ssh|scp|sftp|rsync|ssh-copy-id):*' hosts 'reply=()'
+zstyle -e ':completion:*:(ssh|scp|sftp|rsync|ssh-copy-id):*' users 'reply=()'
+zstyle ':completion:*:(ssh|scp|sftp|rsync|ssh-copy-id):*:hosts' ignored-patterns '<->.<->.<->.<->'
 bindkey -M menuselect '^[[Z' reverse-menu-complete   # Shift+Tab goes back
 setopt complete_in_word always_to_end
 
