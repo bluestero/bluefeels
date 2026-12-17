@@ -161,7 +161,15 @@ state_kitty_nautilus() { NOTE=""
   [[ "$(gsettings get "$nat_schema" terminal 2>/dev/null)" == "'kitty'" ]] && (( n++ ))
   [[ "$(term_alt)" == /usr/bin/kitty || "$(term_alt)" == "$kapp_bin" ]] && (( n++ ))
   if (( n == 3 )); then STATE=installed; elif (( n )); then STATE=partial; else STATE=missing; fi; }
-install_kitty_nautilus() { ask "Run kitty/install-kitty-gnome.sh (may need sudo)?" && bash "$fk/kitty/install-kitty-gnome.sh" || skip; }
+install_kitty_nautilus() {
+  ask "Run kitty/install-kitty-gnome.sh (may need sudo)?" && bash "$fk/kitty/install-kitty-gnome.sh" || skip
+  # Ctrl+Alt+T brings the open kitty to the front only through Window Calls; without it, it
+  # opens a new window each time. Offer it here, so picking this part is enough.
+  if type -P gnome-shell >/dev/null && ! { bfwc_present && bfwc_enabled; }; then
+    say "      ${D}Ctrl+Alt+T finds the open kitty through the Window Calls extension${R}"
+    install_bluefeels_window_calls
+  fi
+}
 uninstall_kitty_nautilus() { bash "$fk/kitty/uninstall-kitty-gnome.sh"; }
 
 # ------------------------------------------------------ Shell & apps ---
