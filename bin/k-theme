@@ -439,8 +439,8 @@ header() {
   done
   # with rows ticked, ctrl-a / ctrl-d say they take those
   local keys n; keys=$([[ $TAB == all ]] && echo "$KEYS_ALL" || echo "$KEYS_MINE"); n=$(ui_tick_count "$KTH_STATE.t/on")
-  local some=${keys/ctrl-a: add to Mine/ctrl-a: add selected (%n) to Mine} above
-  some=${some/ctrl-d: remove from Mine/ctrl-d: remove selected (%n) from Mine}
+  local some=${keys/ctrl-a: add to Mine/ctrl-a: add %n ticked to Mine} above
+  some=${some/ctrl-d: remove from Mine/ctrl-d: remove %n ticked from Mine}
   above=$(printf '%s     %s%s     %s %s' "$tabs" "${C_WORD}show:$r" "$tones" "${C_WORD}override:$r" "$ov")
   ui_put "$KTH_STATE.t/keys.none" "$keys"; ui_put "$KTH_STATE.t/keys.some" "$some"; ui_put "$KTH_STATE.t/above" "$above"
   (( n )) && keys=${some//%n/$n}
