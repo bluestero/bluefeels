@@ -317,14 +317,15 @@ EOF
 
 # Colours for the list: the theme's own palette (bright yellow/blue/magenta), so they follow it.
 STAR=$'\e[93m★\e[0m'
-tone_col() {  # dark | light -> coloured
-  if [[ $1 == light ]]; then printf '%s' $'\e[93m'"light$C_RESET"; else printf '%s' $'\e[96m'"dark$C_RESET"; fi
-}
-kind_col() {  # <kind> <tone> -> coloured label: "dark", "light · yours", "kitty default"
+# The type column into $_KC: "dark", "light · yours", "kitty default". Set, not printed: hundreds
+# of rows each starting a subshell took over a second.
+kind_col_v() {  # <kind> <tone>
+  local t=$'\e[96m'"dark$C_RESET"; [[ $2 == light ]] && t=$'\e[93m'"light$C_RESET"
   case $1 in
-    yours) printf '%s' "$(tone_col "$2") ${C_DIM}·$C_RESET ${C_CYAN}yours$C_RESET" ;;
-    dark|light) tone_col "$1" ;;
-    *) printf '%s' $'\e[95m'"$1$C_RESET" ;;
+    yours) _KC="$t ${C_DIM}·$C_RESET ${C_CYAN}yours$C_RESET" ;;
+    dark) _KC=$'\e[96m'"dark$C_RESET" ;;
+    light) _KC=$'\e[93m'"light$C_RESET" ;;
+    *) _KC=$'\e[95m'"$1$C_RESET" ;;
   esac
 }
 
@@ -353,12 +354,12 @@ rows() {
 
 cmd_ls() {
   [[ -t 1 ]] || ui_no_color
-  local tab=mine m name kind file tone
+  local tab=mine m name kind file tone _KC
   [[ "${1:-}" == all ]] && tab=every
   { printf '%s\n' "   ${C_BOLD}THEME${C_RESET}"$'\x1f'"${C_BOLD}TYPE${C_RESET}"
     while IFS=$'\t' read -r m name kind file tone; do
       [[ "$m" == *●* ]] && name="${C_BOLD}$name${C_RESET}"
-      printf '%s\n' "$m $name"$'\x1f'"$(kind_col "$kind" "$tone")"
+      kind_col_v "$kind" "$tone"; printf '%s\n' "$m $name"$'\x1f'"$_KC"
     done < <(rows "$tab")
   } | ui_table "k-theme · $([[ $tab == every ]] && echo "every theme" || echo mine)" \
       "$(ui_mark_here) in use$([[ $tab == every ]] && echo "  $STAR in Mine")" \
@@ -436,25 +437,37 @@ header() {
   for t in all dark light; do
     if [[ $t == "$TONE" ]]; then tones+=" $C_BOLD$C_CYAN$t$r"; else tones+=" $C_WORD$t$r"; fi
   done
+  # with rows ticked, ctrl-a / ctrl-d say they take those
+  local keys n; keys=$([[ $TAB == all ]] && echo "$KEYS_ALL" || echo "$KEYS_MINE"); n=$(ui_tick_count "$KTH_STATE.t/on")
+  local some=${keys/ctrl-a: add to Mine/ctrl-a: add selected (%n) to Mine} above
+  some=${some/ctrl-d: remove from Mine/ctrl-d: remove selected (%n) from Mine}
+  above=$(printf '%s     %s%s     %s %s' "$tabs" "${C_WORD}show:$r" "$tones" "${C_WORD}override:$r" "$ov")
+  ui_put "$KTH_STATE.t/keys.none" "$keys"; ui_put "$KTH_STATE.t/keys.some" "$some"; ui_put "$KTH_STATE.t/above" "$above"
+  (( n )) && keys=${some//%n/$n}
   # the column titles stay under it; a resize wraps the keys again (ui_sort_keys)
-  ui_sort_keys "$([[ $TAB == all ]] && echo "$KEYS_ALL" || echo "$KEYS_MINE")" \
-    "$(printf '%s     %s%s     %s %s' "$tabs" "${C_WORD}show:$r" "$tones" "${C_WORD}override:$r" "$ov")"
+  ui_sort_keys "$keys" "$above"
 }
 # The list for the open tab: a table of \x1f cells (ui_fzf lays it out, again on a
 # resize), each row followed by TAB name TAB file for the preview and the pick, the
 # column heads first (--header-lines=1; a reload brings them along, sorted by
 # ui_sort_feed). The ● mark goes right before the name. Also saves the tab counts.
+# In Mine and All each row starts with its tick box ($KTH_STATE.t/on: the ticked names).
 plist() {
   ui_color; pstate
   local m name kind file tone n
   rows mine "$TONE" | grep -c . >"$KTH_STATE.mine_n"
   rows all "$TONE" | grep -c . >"$KTH_STATE.all_n"
-  local pad="  "; [[ $TAB == every ]] && pad="   "   # every: room for ★ too
-  printf '%s\n' "$pad${C_BOLD}THEME${C_RESET}"$'\x1f'"${C_BOLD}TYPE${C_RESET}"$'\t\t'
+  local pad="  " box=$'\x1f' on=$'\n' _KC; [[ $TAB == every ]] && pad="   " box=""   # every: room for ★ too, no ticks
+  [[ -s $KTH_STATE.t/on ]] && on+=$(<"$KTH_STATE.t/on")$'\n'
+  printf '%s\n' "$box$pad${C_BOLD}THEME${C_RESET}"$'\x1f'"${C_BOLD}TYPE${C_RESET}"$'\t\t'
   while IFS=$'\t' read -r m name kind file tone; do
     [[ $TAB == every ]] || m=${m% }   # no ★ slot in Mine / All
     [[ "$m" == *●* ]] && n="$m ${C_BOLD}$name${C_RESET}" || n="$m $name"
-    printf '%s\n' "$n"$'\x1f'"$(kind_col "$kind" "$tone")"$'\t'"$name"$'\t'"$file"
+    if [[ -n $box ]]; then
+      if [[ $on == *$'\n'"$name"$'\n'* ]]; then n="$C_GREEN[✓]$C_RESET$box$n"; else n="[ ]$box$n"; fi
+    fi
+    kind_col_v "$kind" "$tone"
+    printf '%s\n' "$n"$'\x1f'"$_KC"$'\t'"$name"$'\t'"$file"
   done < <(rows "$TAB" "$TONE")
 }
 # A key in the picker -> the fzf actions for it.
@@ -465,16 +478,19 @@ key() {
   # The new list is made here, before fzf runs any of the actions: fzf doesn't wait
   # for reload-sync's command before transform-header, so the header could read the
   # last tab's column widths.
-  reload="reload-sync($q __rows)+pos(${FZF_POS:-1})+clear-multi+transform-header($q __header)"
+  reload="reload-sync($q __rows)+transform-header($q __header)"
+  # add / remove take the ticked rows, else the one under the cursor; then nothing is ticked
+  if [[ $k == add || $k == remove ]] && [[ -s $KTH_STATE.t/on ]]; then mapfile -t _t <"$KTH_STATE.t/on"; set -- "${_t[@]}"; fi
+  [[ $k == add || $k == remove || $k == tab || $k == tone ]] && : >"$KTH_STATE.t/on"
   case $k in
     tab)
       [[ $TAB == mine ]] && TAB=all || TAB=mine
       echo "$TAB $TONE" >"$KTH_STATE"
-      plist >"$KTH_STATE.list"; echo "${reload/pos(${FZF_POS:-1})/first}" ;;
+      plist >"$KTH_STATE.list"; echo "$reload+first" ;;
     tone)
       case $TONE in all) TONE=dark ;; dark) TONE=light ;; *) TONE=all ;; esac
       echo "$TAB $TONE" >"$KTH_STATE"
-      plist >"$KTH_STATE.list"; echo "${reload/pos(${FZF_POS:-1})/first}" ;;
+      plist >"$KTH_STATE.list"; echo "$reload+first" ;;
     start)   # on opening: say why the theme may look different (footer, gone after 5 s)
       [[ -n "$(accents)" ]] || return 0
       n="${C_YELLOW}!${C_RESET} The background's palette is showing, not the theme · ctrl-o: override"
@@ -550,7 +566,8 @@ fi
 
 export KTH_STATE
 KTH_STATE=$(mktemp)
-trap 'rm -f "$KTH_STATE" "$KTH_STATE".*' EXIT
+trap 'rm -rf "$KTH_STATE" "$KTH_STATE".*' EXIT
+mkdir -p "$KTH_STATE.t"; : >"$KTH_STATE.t/on"; echo f2 >"$KTH_STATE.t/id"   # tab: ui_tick_key, not k-theme
 
 q="'$self'"
 opts=(--delimiter=$'\t' --with-nth=1 --nth=1 --prompt='theme> ')
@@ -561,10 +578,10 @@ if ui_fzf_at_least 0.60; then
   echo "mine all" >"$KTH_STATE"
   list=$(plist)
   # sortable; the column heads are the last line of the header (ui_sort_keys)
-  opts+=(--multi --header-lines=1 --sortable --bind "start:transform-header($q __header)+transform($q __key start)"
+  opts+=(--header-lines=1 --sortable --bind "tab:transform:$(ui_tick_cmd "$KTH_STATE.t") {2}" --bind "start:transform-header($q __header)+transform($q __key start)"
     --bind "left:transform($q __key tab)" --bind "right:transform($q __key tab)"
     --bind "ctrl-f:transform($q __key tone)" --bind "ctrl-o:transform($q __key override)"
-    --bind "ctrl-a:transform($q __key add {+2})" --bind "ctrl-d:transform($q __key remove {+2})")
+    --bind "ctrl-a:transform($q __key add {2})" --bind "ctrl-d:transform($q __key remove {2})")
   ui_fzf_at_least 0.63 && opts+=(--toast)   # results in the footer, like the kx lists
 else
   # older fzf: one list of everything
