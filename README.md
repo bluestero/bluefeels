@@ -42,7 +42,7 @@ so `fk install` sets them up any time, never `tk install`. Nothing is ticked unt
 |---|---|
 | **kitty** | the latest kitty, its config, new windows centered, extra app icons |
 | **the shell** | starship prompt, zsh with suggestions, Tab and history keys, btop, yazi (`y`), your old `~/.bashrc` tidied |
-| **the desktop** | rofi launcher, Super+1..9 app keys, Alt+Tab after Show Desktop, Docker's tray dots hidden |
+| **the desktop** | rofi launcher, Super+1..9 app keys, Super+right-drag resize, Alt+Tab after Show Desktop, Docker's tray dots hidden |
 | **GNOME looks** | Dash to Panel *or* Dash2Dock, Vitals (+ chip icons), Blur my Shell, rounded corners, no window animations |
 | **Claude** | coding guidelines and skills as plugins, picked per profile in `uk skills` |
 

@@ -521,12 +521,13 @@ uninstall_yazi_keys() {
 # --------------------------------------------------------------- Desktop ---
 # GNOME extensions and shortcuts (came from unikit, tasks/14): Window Calls, Alt+Tab after
 # Show Desktop, Docker's tray dots hidden, Super+1..9 app keys, the rofi launcher.
-COMPONENTS+=(bluefeels-window-calls alt-tab-desktop hide-docker-tray app-keys rofi)
+COMPONENTS+=(bluefeels-window-calls alt-tab-desktop hide-docker-tray app-keys right-drag-resize rofi)
 group_bluefeels_window_calls() { echo Desktop; }; group_alt_tab_desktop() { echo Desktop; }
 group_hide_docker_tray() { echo Desktop; }; group_app_keys() { echo Desktop; }; group_rofi() { echo Desktop; }
+group_right_drag_resize() { echo Desktop; }; requires_right_drag_resize() { echo gnome; }
 requires_bluefeels_window_calls() { echo gnome; }; requires_alt_tab_desktop() { echo gnome; }
 requires_hide_docker_tray() { echo gnome; }; requires_app_keys() { echo gnome; }; requires_rofi() { echo gnome apt; }
-GROUP_ABOUT[Desktop]="GNOME windows and shortcuts: app keys, the rofi launcher."
+GROUP_ABOUT[Desktop]="GNOME windows and shortcuts: app keys, right-drag resize, the rofi launcher."
 # The launcher entry (gives rofi's window an icon in a dock or panel); shared by rofi and the docks
 launcher_icon_dir="$HOME/.local/share/icons/hicolor/512x512/apps"; launcher_icon="$launcher_icon_dir/k-launch.png"
 # a layer can ask to keep it by defining wants_launcher_entry
@@ -768,6 +769,29 @@ uninstall_app_keys() {
     forget_setting app-keys-native
     ok "GNOME's own Super+1..9 back"
   fi
+}
+
+# --------------------------------------------------- right-drag-resize ---
+# Super+right-drag resizes a window (Super+left-drag moves it); the window menu moves to Super+middle-click.
+rdr_schema=org.gnome.desktop.wm.preferences rdr_key=resize-with-right-button
+label_right_drag_resize() { echo "Super+right-drag resizes"; }
+title_right_drag_resize() { echo "Resize a window with Super+right-drag"; }
+detail_right_drag_resize() { echo "GNOME setting $rdr_schema $rdr_key = true: Super+right-drag resizes, Super+middle-click opens the window menu (your old value is kept for the uninstall)"; }
+state_right_drag_resize() { NOTE=""
+  type -P gsettings >/dev/null && gsettings list-keys "$rdr_schema" 2>/dev/null | grep -qx "$rdr_key" ||
+    { STATE=unsupported; NOTE="needs GNOME"; return; }
+  if [[ "$(gsettings get "$rdr_schema" "$rdr_key")" == true ]]; then STATE=installed; else STATE=missing; fi; }
+install_right_drag_resize() {
+  [[ "$(gsettings get "$rdr_schema" "$rdr_key")" == true ]] && { ok "already on"; return; }
+  ask "Resize windows with Super+right-drag (window menu on Super+middle-click)?" || { skip; return; }
+  remember_setting right-drag-resize "$(gsettings get "$rdr_schema" "$rdr_key")"
+  gsettings set "$rdr_schema" "$rdr_key" true && ok "Super+right-drag resizes"
+}
+uninstall_right_drag_resize() {
+  local prev; prev=$(recall_setting right-drag-resize)
+  [[ -n "$prev" ]] || { ok "nothing of ours to undo"; return; }
+  gsettings set "$rdr_schema" "$rdr_key" "$prev" && ok "back to $prev"
+  forget_setting right-drag-resize
 }
 
 COMPONENTS+=(kitty-bg kitty-theme kitty-accents kitty-icons kitty-centered dash2dock dash-to-panel no-animations notification-key vitals vitals-icons blur-my-shell rounded-corners)
