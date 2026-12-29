@@ -422,9 +422,9 @@ cmd_rm() {
 
 # ---- picker state ($KTH_STATE): "<tab> <tone>"
 pstate() { read -r TAB TONE <"$KTH_STATE" 2>/dev/null; TAB=${TAB:-mine} TONE=${TONE:-all}; }
-KEYS_MINE="←→: Mine / All · ctrl-d: remove from Mine · ctrl-f: dark / light / all · tab: tick several
+KEYS_MINE="←→: Mine / All · ctrl-d: remove from Mine · ctrl-f: dark / light / all · tab: tick several · shift-tab: tick a range
 alt-s: sort · alt-←→: column · alt-shift-←→: move it · ctrl-o: override · enter: keep · esc: cancel"
-KEYS_ALL="←→: Mine / All · ctrl-a: add to Mine · ctrl-f: dark / light / all · tab: tick several
+KEYS_ALL="←→: Mine / All · ctrl-a: add to Mine · ctrl-f: dark / light / all · tab: tick several · shift-tab: tick a range
 alt-s: sort · alt-←→: column · alt-shift-←→: move it · ctrl-o: override · enter: keep · esc: cancel"
 # The header: the two tabs (the open one lit up) and the dark/light filter, then the
 # shared key hints (ui_keys).
@@ -578,7 +578,7 @@ if ui_fzf_at_least 0.60; then
   echo "mine all" >"$KTH_STATE"
   list=$(plist)
   # sortable; the column heads are the last line of the header (ui_sort_keys)
-  opts+=(--header-lines=1 --sortable --bind "tab:transform:$(ui_tick_cmd "$KTH_STATE.t") {2}" --bind "start:transform-header($q __header)+transform($q __key start)"
+  opts+=(--header-lines=1 --sortable --bind "tab:transform:$(ui_tick_cmd "$KTH_STATE.t") {2}" --bind "shift-tab:transform:$(ui_tick_range_cmd "$KTH_STATE.t") {2} {*2}" --bind "start:transform-header($q __header)+transform($q __key start)"
     --bind "left:transform($q __key tab)" --bind "right:transform($q __key tab)"
     --bind "ctrl-f:transform($q __key tone)" --bind "ctrl-o:transform($q __key override)"
     --bind "ctrl-a:transform($q __key add {2})" --bind "ctrl-d:transform($q __key remove {2})")
