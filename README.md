@@ -42,7 +42,7 @@ so `fk install` sets them up any time, never `tk install`. Nothing is ticked unt
 |---|---|
 | **kitty** | the latest kitty, its config, new windows centered, extra app icons |
 | **the shell** | starship prompt, zsh with suggestions, Tab and history keys, btop, yazi (`y`), your old `~/.bashrc` tidied |
-| **the desktop** | rofi launcher, Super+1..9 app keys, Super+right-drag resize, Alt+Tab after Show Desktop, Docker's tray dots hidden |
+| **the desktop** | rofi launcher, Super+1..9 app keys, Super+right-drag resize, Alt+Tab after Show Desktop or for this workspace only, Flameshot, Docker's tray dots hidden |
 | **GNOME looks** | Dash to Panel *or* Dash2Dock, Vitals (+ chip icons), Blur my Shell, rounded corners, no window animations |
 | **Claude** | coding guidelines and skills as plugins, picked per profile in `uk skills` |
 
@@ -75,6 +75,7 @@ so `fk install` sets them up any time, never `tk install`. Nothing is ticked unt
 | Super+X | power: lock, suspend, log out, restart, shut down |
 | Super+1..9 | the Nth app in your dock |
 | Ctrl+Alt+T | kitty (focuses the open window) |
+| Super+Shift+S | a screenshot (Flameshot) |
 
 Dash to Panel and Dash2Dock both sit on the bottom edge, so pick one: `fk install` asks once if both are ticked.
 

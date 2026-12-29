@@ -170,6 +170,7 @@ install_kitty_nautilus() {
     install_bluefeels_window_calls
   fi
 }
+doctor_kitty_nautilus() { bluefeels_keys_doctor kitty-focus; }
 uninstall_kitty_nautilus() { bash "$fk/kitty/uninstall-kitty-gnome.sh"; }
 
 # ------------------------------------------------------ Shell & apps ---
@@ -521,13 +522,45 @@ uninstall_yazi_keys() {
 # --------------------------------------------------------------- Desktop ---
 # GNOME extensions and shortcuts (came from unikit, tasks/14): Window Calls, Alt+Tab after
 # Show Desktop, Docker's tray dots hidden, Super+1..9 app keys, the rofi launcher.
-COMPONENTS+=(bluefeels-window-calls alt-tab-desktop hide-docker-tray app-keys right-drag-resize rofi)
+COMPONENTS+=(bluefeels-window-calls alt-tab-desktop alt-tab-workspace hide-docker-tray app-keys right-drag-resize rofi flameshot)
 group_bluefeels_window_calls() { echo Desktop; }; group_alt_tab_desktop() { echo Desktop; }
 group_hide_docker_tray() { echo Desktop; }; group_app_keys() { echo Desktop; }; group_rofi() { echo Desktop; }
+group_alt_tab_workspace() { echo Desktop; }; requires_alt_tab_workspace() { echo gnome; }
+group_flameshot() { echo Desktop; }; requires_flameshot() { echo gnome apt; }
 group_right_drag_resize() { echo Desktop; }; requires_right_drag_resize() { echo gnome; }
 requires_bluefeels_window_calls() { echo gnome; }; requires_alt_tab_desktop() { echo gnome; }
 requires_hide_docker_tray() { echo gnome; }; requires_app_keys() { echo gnome; }; requires_rofi() { echo gnome apt; }
-GROUP_ABOUT[Desktop]="GNOME windows and shortcuts: app keys, right-drag resize, the rofi launcher."
+GROUP_ABOUT[Desktop]="GNOME windows and shortcuts: app keys, right-drag resize, the rofi launcher, screenshots."
+# bluefeels_keys_doctor <shortcut id>...: a doctor line for each of these shortcuts whose keys GNOME
+# or another custom shortcut also has; one ✓ line when none does.
+bluefeels_keys_doctor() {
+  python3 -I - "$kb_base/custom-keybindings/" "$@" <<'PY'
+import ast, configparser, re, subprocess, sys
+def out(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout
+def norm(keys):
+    mods = {{"primary": "ctrl", "control": "ctrl"}.get(m.lower(), m.lower()) for m in re.findall(r"<([^>]+)>", keys)}
+    return frozenset(mods), re.sub(r"<[^>]+>", "", keys).lower()
+custom = configparser.ConfigParser(interpolation=None)
+custom.read_string(out("dconf", "dump", sys.argv[1]))
+ours, taken = {}, []
+for sec in custom.sections():
+    keys = custom[sec].get("binding", "''").strip("'")
+    if not keys: continue
+    if sec in sys.argv[2:]: ours[sec] = keys
+    taken.append((norm(keys), sec, "your shortcut " + custom[sec].get("name", sec)))
+for schema in ("org.gnome.desktop.wm.keybindings", "org.gnome.mutter.keybindings", "org.gnome.mutter.wayland.keybindings",
+               "org.gnome.shell.keybindings", "org.gnome.settings-daemon.plugins.media-keys"):
+    for line in out("gsettings", "list-recursively", schema).splitlines():
+        _, key, value = line.split(" ", 2)
+        if value.startswith("['") and key != "custom-keybindings":
+            taken += [(norm(k), None, "GNOME's " + key) for k in ast.literal_eval(value) if k]
+bad = [(k, what) for sec, k in ours.items() for n, other, what in taken if other != sec and n == norm(k)]
+for keys, what in bad:
+    print(f"! {keys.replace('<', '').replace('>', '+')} is also {what} — turn one off in Settings, Keyboard")
+if ours and not bad: print("✓ nothing else has its keys")
+PY
+}
 # The launcher entry (gives rofi's window an icon in a dock or panel); shared by rofi and the docks
 launcher_icon_dir="$HOME/.local/share/icons/hicolor/512x512/apps"; launcher_icon="$launcher_icon_dir/k-launch.png"
 # a layer can ask to keep it by defining wants_launcher_entry
@@ -672,7 +705,7 @@ rofi_conf="$HOME/.config/rofi/config.rasi"; rofi_src="$fk/rofi/config.rasi"
 label_rofi() { echo "Rofi launcher"; }
 config_rofi() { echo "file|rofi|rofi|$rofi_conf|$rofi_src|link|rofi.rasi|launcher style"; }
 title_rofi() { echo "Alt+Space app launcher, plus power and sound menus"; }
-detail_rofi() { echo "rofi (apt) if missing; ~/.config/rofi/config.rasi -> bluefeels/rofi/config.rasi; four GNOME shortcuts (Alt+Space, Alt+Shift+Space, Super+X, Super+S); launcher icon (bluefeels/rofi/rofi-icon.png) in the app list and dock"; }
+detail_rofi() { echo "rofi (apt) if missing; ~/.config/rofi/config.rasi -> bluefeels/rofi/config.rasi; four GNOME shortcuts (Alt+Space, Alt+Shift+Space, Super+X, Super+S), GNOME's own Alt+Space and Super+S turned off (put back by the uninstall); launcher icon (bluefeels/rofi/rofi-icon.png) in the app list and dock"; }
 # rofi's config @imports files (colours, your patch); a missing one makes rofi open with an error box
 doctor_rofi() {
   local imp miss=""
@@ -683,19 +716,51 @@ doctor_rofi() {
   done < <(sed -n 's/^[[:space:]]*@import[[:space:]]*"\(.*\)".*/\1/p' ~/.config/rofi/config.rasi)
   if [[ -z $miss ]]; then echo "✓ config files all there"
   else echo "! config needs ${miss% }, which is missing — $(kit_of rofi) install rofi"; fi
+  if bfwc_live; then echo "✓ Window Calls is on"
+  elif bfwc_present && bfwc_enabled; then echo "! Window Calls isn't loaded, so rofi may open without the keyboard — log out and back in"
+  else echo "! no Window Calls, so rofi may open without the keyboard — fk install bluefeels-window-calls"; fi
+  bluefeels_keys_doctor rofi-launcher rofi-ssh rofi-power rofi-devices
 }
 state_rofi() { NOTE=""
   type -P gsettings >/dev/null || { STATE=unsupported; NOTE="needs GNOME"; return; }
   local n=0
   type -P rofi >/dev/null && (( n++ ))
   linked "$rofi_conf" "$rofi_src" && (( n++ ))
-  rofi_keys_on && (( n++ ))
+  rofi_keys_on && [[ -z $(rofi_clashes) ]] && (( n++ ))
   launcher_entry_set && (( n++ ))
   [[ -e $HOME/.config/unikit/patches/rofi.rasi ]] && (( n++ ))   # config.rasi @imports it
-  if (( n == 5 )); then STATE=installed; elif (( n )); then STATE=partial; else STATE=missing; fi; }
+  if (( n == 5 )); then STATE=installed; elif (( n )); then STATE=partial; else STATE=missing; fi
+  rofi_keys_on && [[ -n $(rofi_clashes) ]] && NOTE="clash: GNOME's own Alt+Space or Super+S is still on"
+  return 0; }
 k_launch="$fk/rofi/bin/k-launch"
 rofi_keys_on() { kb_runs rofi-launcher "$k_launch apps" && kb_runs rofi-ssh "$k_launch ssh" &&
   kb_runs rofi-power "$k_launch power" && kb_runs rofi-devices "$k_launch settings"; }
+# GNOME's own Alt+Space (window menu) and Super+S (quick settings; the overview on older GNOME)
+# clash with ours on the same keys, so they are turned off while ours are on.
+rofi_native=("org.gnome.desktop.wm.keybindings activate-window-menu <Alt>space"
+  "org.gnome.shell.keybindings toggle-quick-settings <Super>s" "org.gnome.shell.keybindings toggle-overview <Super>s")
+rofi_clashes() { # the ones still on, one line each: SCHEMA KEY
+  local schema key combo
+  while read -r schema key combo; do
+    [[ "$(gsettings get "$schema" "$key" 2>/dev/null)" == *"'$combo'"* ]] && echo "$schema $key"
+  done < <(printf '%s\n' "${rofi_native[@]}")
+  return 0
+}
+rofi_native_off() {
+  local schema key
+  while read -r schema key; do
+    remember_setting "rofi-$key" "$(gsettings get "$schema" "$key")"
+    gsettings set "$schema" "$key" "[]"
+  done < <(rofi_clashes)
+}
+rofi_native_back() {
+  local schema key combo prev
+  while read -r schema key combo; do
+    prev=$(recall_setting "rofi-$key")
+    [[ -n "$prev" ]] || continue
+    gsettings set "$schema" "$key" "$prev"; forget_setting "rofi-$key"
+  done < <(printf '%s\n' "${rofi_native[@]}")
+}
 install_rofi() {
   if ! type -P rofi >/dev/null; then
     if ask "Install rofi? (apt, needs sudo)"; then
@@ -710,14 +775,18 @@ install_rofi() {
   dry || "$fk/bin/k-rofi" >>"$log_file" 2>&1 && ok "colours follow k-theme and k-bg"
   if launcher_entry_set; then ok "launcher icon already installed"
   else dry || install_launcher_entry && ok "launcher icon installed (log out and back in if the dock still shows none)"; fi
-  if rofi_keys_on; then ok "shortcuts already set"
-  elif ask "Set Alt+Space (apps), Alt+Shift+Space (ssh), Super+X (power menu) and Super+S (speaker, mic, wifi, bluetooth)?"; then
+  if rofi_keys_on && [[ -z $(rofi_clashes) ]]; then ok "shortcuts already set"
+  elif ask "Set Alt+Space (apps), Alt+Shift+Space (ssh), Super+X (power menu) and Super+S (speaker, mic, wifi, bluetooth)? GNOME's own Alt+Space and Super+S go off."; then
+    rofi_native_off
     kb_set rofi-launcher "Rofi launcher" "$k_launch apps" "<Alt>space"
     kb_set rofi-ssh "Rofi ssh" "$k_launch ssh" "<Alt><Shift>space"
     kb_set rofi-power "Rofi power" "$k_launch power" "<Super>x"
     kb_set rofi-devices "Rofi speaker, mic, wifi, bluetooth" "$k_launch settings" "<Super>s"
     ok "Alt+Space = apps, Alt+Shift+Space = ssh, Super+X = power menu, Super+S = speaker/mic/wifi/bluetooth"
   else skip; fi
+  if bfwc_live; then :
+  elif bfwc_present && bfwc_enabled; then warn "log out and back in once: until Window Calls loads, rofi may open without the keyboard"
+  else warn "without Window Calls rofi may open without the keyboard: fk install bluefeels-window-calls, then log out once"; fi
 }
 touches_rofi() { echo "$rofi_conf"; }
 uninstall_rofi() {
@@ -725,6 +794,7 @@ uninstall_rofi() {
   kb_has rofi-ssh && kb_del rofi-ssh
   kb_has rofi-power && kb_del rofi-power
   kb_has rofi-devices && kb_del rofi-devices
+  rofi_native_back
   unlink_file "$rofi_conf" "$rofi_src"
   rm -f "${rofi_conf%/*}/colors.rasi"
   remove_launcher_entry
@@ -748,8 +818,10 @@ detail_app_keys() { echo "nine GNOME shortcuts (Super+1..9) running bluefeels/gn
 state_app_keys() { NOTE=""
   type -P gsettings >/dev/null || { STATE=unsupported; NOTE="needs GNOME"; return; }
   if ak_keys_on && ak_native_off; then STATE=installed
-  elif ak_keys_on || ak_native_off; then STATE=partial
+  elif ak_keys_on; then STATE=partial; NOTE="clash: GNOME's own Super+1..9 are still on"
+  elif ak_native_off; then STATE=partial
   else STATE=missing; fi; }
+doctor_app_keys() { bluefeels_keys_doctor "${ak_n[@]/#/app-key-}"; }
 install_app_keys() {
   local i
   if ak_keys_on && ak_native_off; then ok "already set"; return; fi
@@ -792,6 +864,57 @@ uninstall_right_drag_resize() {
   [[ -n "$prev" ]] || { ok "nothing of ours to undo"; return; }
   gsettings set "$rdr_schema" "$rdr_key" "$prev" && ok "back to $prev"
   forget_setting right-drag-resize
+}
+
+# --------------------------------------------------- alt-tab-workspace ---
+atw_schema=org.gnome.shell.app-switcher atw_key=current-workspace-only
+label_alt_tab_workspace() { echo "Alt+Tab, this workspace only"; }
+title_alt_tab_workspace() { echo "Alt+Tab shows only the apps on the current workspace"; }
+detail_alt_tab_workspace() { echo "GNOME setting $atw_schema $atw_key = true (your old value is kept for the uninstall)"; }
+state_alt_tab_workspace() { NOTE=""
+  type -P gsettings >/dev/null && gsettings list-keys "$atw_schema" 2>/dev/null | grep -qx "$atw_key" ||
+    { STATE=unsupported; NOTE="needs GNOME"; return; }
+  if [[ "$(gsettings get "$atw_schema" "$atw_key")" == true ]]; then STATE=installed; else STATE=missing; fi; }
+install_alt_tab_workspace() {
+  [[ "$(gsettings get "$atw_schema" "$atw_key")" == true ]] && { ok "already on"; return; }
+  ask "Show only the current workspace's apps in Alt+Tab?" n || { skip; return; }
+  remember_setting alt-tab-workspace "$(gsettings get "$atw_schema" "$atw_key")"
+  gsettings set "$atw_schema" "$atw_key" true && ok "Alt+Tab shows this workspace only"
+}
+uninstall_alt_tab_workspace() {
+  local prev; prev=$(recall_setting alt-tab-workspace)
+  [[ -n "$prev" ]] || { ok "nothing of ours to undo"; return; }
+  gsettings set "$atw_schema" "$atw_key" "$prev" && ok "back to $prev"
+  forget_setting alt-tab-workspace
+}
+
+# ----------------------------------------------------------- flameshot ---
+# A shortcut of your own that already runs "flameshot gui" counts: no second one is made.
+label_flameshot() { echo "Flameshot screenshots"; }
+title_flameshot() { echo "Super+Shift+S: pick an area, draw on it, copy or save"; }
+detail_flameshot() { echo "flameshot (apt) if missing; a GNOME shortcut, Super+Shift+S, unless you already have one for it (GNOME's own Print stays)"; }
+bluefeels_shot_key() { dconf dump "$kb_base/custom-keybindings/" 2>/dev/null | grep -q "^command='.*flameshot gui'"; }
+state_flameshot() { NOTE=""
+  type -P gsettings >/dev/null || { STATE=unsupported; NOTE="needs GNOME"; return; }
+  if ! type -P flameshot >/dev/null; then STATE=missing
+  elif bluefeels_shot_key; then STATE=installed
+  else STATE=partial; NOTE="no shortcut for it"; fi; }
+doctor_flameshot() { bluefeels_keys_doctor flameshot; }
+install_flameshot() {
+  if ! type -P flameshot >/dev/null; then
+    ask "Install Flameshot? (apt, needs sudo)" n || { skip; return 0; }
+    apt_install flameshot && ok "installed" || { fail "apt failed (see $log_file)"; return 1; }
+  fi
+  if bluefeels_shot_key; then ok "shortcut already set"
+  elif ask "Take screenshots with Super+Shift+S?"; then
+    kb_set flameshot "Flameshot screenshot" "flameshot gui" "<Shift><Super>s" && ok "Super+Shift+S takes a screenshot"
+  else skip; fi
+}
+uninstall_flameshot() {
+  kb_has flameshot && kb_del flameshot && ok "shortcut removed"
+  if type -P flameshot >/dev/null && ask "Also remove the flameshot package? (apt, needs sudo)" n; then
+    as_root apt-get remove -y flameshot >>"$log_file" 2>&1 && ok "package removed" || fail "apt failed (see $log_file)"
+  fi
 }
 
 COMPONENTS+=(kitty-bg kitty-theme kitty-accents kitty-icons kitty-centered dash2dock dash-to-panel no-animations notification-key vitals vitals-icons blur-my-shell rounded-corners)
