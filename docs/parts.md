@@ -3,7 +3,7 @@
 Everything bluefeels sets up, in full. The [README](../README.md) has the short version.
 
 ```bash
-fk install               # a tab per group (Kitty, Shell, Terminal apps, Desktop, Kitty looks, GNOME looks, Claude Code), then a summary
+fk install               # a tab per group (Kitty, Shell, Terminal apps, Editors, Desktop, Kitty looks, GNOME looks, Claude Code), then a summary
 fk install kitty-theme   # just that part (fk install ls lists them)
 fk uninstall             # remove parts, your own settings put back
 ```
@@ -24,10 +24,11 @@ readline, yazi keys, the extensions' looks) are in `fk configs`.
 | `btop` | installs btop (apt) if missing, writes `~/.config/btop/btop.conf` from `bluefeels/btop/btop.conf` with your patch over it (fk configs), and has k-theme write btop's colours from your kitty theme (re-done on every theme change). Uninstall puts your own btop config back |
 | `yazi` | yazi 26.9.1 (terminal file manager) from GitHub in `~/.local/bin`, checked against a pinned sha256; also `ya`. The `y` command (`bluefeels/shell/y.sh`, loaded by its `shell/init.sh`) opens it and leaves your shell in the folder you quit in (`q`; `Q` quits without cd). Colours follow the kitty theme through the terminal palette. Uninstall removes the binaries; `~/.config/yazi` stays |
 | `yazi-keys` | Two keys for yazi: `>` picks a folder inside the current one with fzf (up to 6 levels, no hidden folders), and ctrl+backspace deletes a word in yazi's text fields. Written as one marked block (`# >>> work toolkit >>>`) in `~/.config/yazi/keymap.toml`, from `bluefeels/yazi/keymap.toml`: added to your file if you have one (the rest stays yours), the file is made if not; if yours already has `prepend_keymap = [ ... ]` lines it says so and leaves it alone. Uninstall removes only the block |
+| `vscode-keys`, `zed-keys` | The same keys in VS Code and Zed as in kitty (delete a word, rename a terminal, duplicate a line, add cursors…): one marked block (`// >>> work toolkit >>>`) at the top of `~/.config/Code/User/keybindings.json` / `~/.config/zed/keymap.json`, from `bluefeels/editors/`. Your own entries come after it, so they win. Each needs its editor installed. A file that isn't a list of keys is left alone. Uninstall removes only the block |
 | `starship` | `~/.config/starship.toml` → `bluefeels/starship/starship.toml`, and starship itself (latest from GitHub, sha256-checked) in `~/.local/bin` if it isn't installed |
 | `keys` | `~/.inputrc` → `bluefeels/shell/inputrc` (case-insensitive Tab, Up/Down search by what's typed) |
 | `zsh` | apt `zsh zsh-autosuggestions`; `~/.zshenv` gets one managed block |
-| `login-shell` | `chsh` to zsh (log out once) |
+| `login-shell` | `chsh` to zsh (log out once); `uk shell` picks bash or zsh without it |
 | `bashrc-tidy` | Your old `~/.bashrc`: PATH, nvm, direnv/starship hooks and exact copies of `shell/common.sh`'s aliases come out (both shells get them from bluefeels), clashing leftovers (ble.sh, old okcli hooks, duplicate nvm) go; unikit's own line stays. Uninstall puts your lines back |
 | `bluefeels-window-calls` | GNOME extension Window Calls (from extensions.gnome.org) for app-keys and Ctrl+Alt+T (bluetools brings the same one for `ws`: set up once, kept while either has it); log out once after installing |
 | `alt-tab-desktop` | GNOME extension in `bluefeels/gnome/`: after Super+D (show desktop), Alt+Tab returns to the window you minimized instead of the one before it; log out once after installing |
@@ -57,6 +58,7 @@ readline, yazi keys, the extensions' looks) are in `fk configs`.
 `zsh/zshrc` is small: shared history, the bash keys, an arrow-key Tab menu (case-insensitive;
 after ssh, scp, sftp and rsync it offers only the `Host` names in `~/.ssh/config`),
 and faded grey suggestions from history (Shift+Tab, → or End accepts, Alt+F one word; Tab is normal completion).
+Ctrl+Backspace deletes part of a word, Alt+Backspace all of it, as in bash.
 `~/.zshrc` loads unikit's `shell/init.sh` (its `zsh-hook` part), which loads this layer's
 `shell/init.sh`, which loads `zsh/zshrc` first: zsh gets exactly the same aliases and tools as bash. Your own zsh tweaks go in `~/.zshrc` outside the managed block.
 
@@ -74,6 +76,7 @@ kitty-icons/      the kitty icon installer and cleanup
 starship/         starship.toml (the prompt) and toml_patch.py (your patch laid over it)
 btop/             btop.conf (btop)
 yazi/             keymap.toml (yazi-keys)
+editors/          the VS Code and Zed keys (vscode-keys, zed-keys) and block.py, which puts them in
 zsh/              zshrc (zsh's own setup, loaded by shell/init.sh in zsh)
 bash/             bashrc_plan.py and bashrc_restore.py (the bashrc-tidy part)
 rofi/             config.rasi, the launcher icon and bin/ (k-launch and its tabs: apps, ssh, power, speaker/mic/wifi/bluetooth)

@@ -25,8 +25,17 @@ bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[1~' beginning-of-l
 bindkey '^[[F' end-of-line       '^[OF' end-of-line       '^[[4~' end-of-line
 bindkey '^[[3~' delete-char
 bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word
-# Ctrl+W and Alt+Backspace stop at / (delete one path part at a time)
+# Ctrl+Left / Ctrl+Right stop at /
 WORDCHARS=${WORDCHARS//\/}
+# Delete a word, like bash: ^[^? (kitty's Ctrl+Backspace) stops at - / . and the like,
+# ^W (kitty's Alt+Backspace) goes back to the space
+_work_kill_part() { local WORDCHARS=; zle backward-kill-word; zle -f kill; }
+zle -N _work_kill_part
+bindkey '^[^?' _work_kill_part
+autoload -Uz backward-kill-word-match
+zle -N _work_kill_whole backward-kill-word-match
+zstyle ':zle:_work_kill_whole' word-style space
+bindkey '^W' _work_kill_whole
 
 # --- Colors for ls and the completion menu
 if [[ -x /usr/bin/dircolors ]]; then

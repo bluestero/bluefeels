@@ -77,6 +77,8 @@ so `fk install` sets them up any time, never `tk install`. Nothing is ticked unt
 | Ctrl+Alt+T | kitty (focuses the open window) |
 | Super+Shift+S | a screenshot (Flameshot) |
 
+Every key, in kitty, the shell, VS Code, Zed and yazi too: unikit's [docs/SHORTCUTS.md](https://github.com/bluestero/unikit/blob/main/docs/SHORTCUTS.md).
+
 Dash to Panel and Dash2Dock both sit on the bottom edge, so pick one: `fk install` asks once if both are ticked.
 
 Every part in full, what uninstall puts back, the zsh setup and the folder layout: **[docs/parts.md](docs/parts.md)**.

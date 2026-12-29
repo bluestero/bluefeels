@@ -46,5 +46,5 @@ element selected.normal { background-color: @sel; text-color: @accent; }
 element-icon { size: 22px; }
 element-text { vertical-align: 0.5; text-color: inherit; }
 
-/* Your patch (tk configs: edit my patch), last so it wins; this file stays the toolkit's. */
+/* Your patch (fk configs: edit my patch), last so it wins; this file stays the toolkit's. */
 @import "~/.config/unikit/patches/rofi.rasi"

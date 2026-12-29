@@ -286,7 +286,7 @@ install_login_shell() {
   [[ "$(login_shell)" == "$z" ]] && { ok "already zsh"; return; }
   if ask "Make zsh your login shell (chsh asks for your password)?"; then
     remember_setting login-shell "$(login_shell)"
-    chsh -s "$z" && ok "done. Log out and back in so GNOME and kitty pick it up" || fail "chsh failed"
+    chsh -s "$z" && ok "done. Log out and back in so GNOME and kitty pick it up" || fail "chsh failed (a company policy can block it). Without it: uk shell zsh"
   else skip; fi
 }
 uninstall_login_shell() {   # back to the shell you had before (bash if unknown)
@@ -518,6 +518,70 @@ uninstall_yazi_keys() {
   grep -qxF "$BLOCK_START" "$yk_file" 2>/dev/null || { ok "not there"; return 0; }
   drop_block "$yk_file"; ok "removed from ${yk_file/#$HOME/\~}"
 }
+
+# --------------------------------------------------------------- Editors ---
+# The same keys in VS Code and Zed as in kitty: a marked block at the top of the editor's own
+# keymap (editors/*.jsonc), so the person's own entries come after it and win.
+COMPONENTS+=(vscode-keys zed-keys)
+group_vscode_keys() { echo Editors; }; group_zed_keys() { echo Editors; }
+requires_vscode_keys() { echo linux; }; requires_zed_keys() { echo linux; }
+GROUP_ABOUT[Editors]="VS Code and Zed: the same keys as kitty in their terminals, and a few for editing."
+vsk_dir="$HOME/.config/Code/User"; vsk_file="$vsk_dir/keybindings.json"; vsk_src="$fk/editors/vscode-keybindings.jsonc"
+zdk_file="$HOME/.config/zed/keymap.json"; zdk_src="$fk/editors/zed-keymap.jsonc"
+# bluefeels_ek <state|install|uninstall> <file> <body file> <editor> <command>...: setup.sh's block
+# helpers, with // markers. Only for an editor that's installed (a config folder it left behind
+# doesn't count); a block still there after the editor went can be uninstalled.
+bluefeels_ek() {
+  local BLOCK_START="// >>> work toolkit >>>" BLOCK_END="// <<< work toolkit <<<" what=$1 f=$2 src=$3 app=$4 tmp
+  shift 4
+  case $what in
+    state)
+      if [[ -z $(type -P "$@") ]] && ! grep -qxF "$BLOCK_START" "$f" 2>/dev/null; then STATE=n/a; NOTE="$app isn't installed"
+      elif has_block "$f" "$(<"$src")"; then STATE=installed
+      elif grep -qxF "$BLOCK_START" "$f" 2>/dev/null; then STATE=partial; NOTE="out of date"
+      else STATE=missing; fi ;;
+    install)
+      [[ -n $(type -P "$@") ]] || { skip "$app isn't installed"; return; }
+      has_block "$f" "$(<"$src")" && { ok "already there"; return; }
+      ask "Add the keys to ${f/#$HOME/\~}? (your own entries stay, and win)" || { skip; return; }
+      dry && return
+      if grep -qxF "$BLOCK_START" "$f" 2>/dev/null; then set_block "$f" "$(<"$src")"
+      else
+        tmp=$(mktemp)
+        python3 -I "$fk/editors/block.py" "$f" "$BLOCK_START" "$BLOCK_END" "$src" >"$tmp" ||
+          { rm -f "$tmp"; fail "${f/#$HOME/\~} isn't a list of keys, so it's unchanged"; return 1; }
+        mkdir -p "${f%/*}"; backup "$f" >/dev/null
+        put_out "$f" cat "$tmp"; rm -f "$tmp"
+      fi
+      ok "done ${D}(every key: unikit's docs/SHORTCUTS.md)${R}" ;;
+    uninstall)
+      grep -qxF "$BLOCK_START" "$f" 2>/dev/null || { ok "not there"; return 0; }
+      drop_block "$f"
+      [[ "$(tr -d '[:space:]' <"$f")" == "[]" ]] && rm -f "$f"   # nothing but ours was in it
+      ok "removed from ${f/#$HOME/\~}" ;;
+  esac
+}
+label_vscode_keys() { echo "VS Code keys"; }
+title_vscode_keys() { echo "VS Code: kitty's keys in its terminal, duplicate a line, add cursors"; }
+detail_vscode_keys() { echo "a marked block from bluefeels/editors/vscode-keybindings.jsonc in ~/.config/Code/User/keybindings.json"; }
+touches_vscode_keys() { echo "$vsk_file"; }
+vsk() { bluefeels_ek "$1" "$vsk_file" "$vsk_src" "VS Code" code; }
+state_vscode_keys() { NOTE=""; vsk state; }
+install_vscode_keys() {
+  vsk install || return 1
+  type -P code >/dev/null || return 0
+  grep -q 'workbench.action.terminal.rename' "$vsk_dir/settings.json" 2>/dev/null ||
+    info "    For ctrl+shift+r (rename a terminal), add to VS Code's settings.json: \"terminal.integrated.commandsToSkipShell\": [\"workbench.action.terminal.rename\"]"
+}
+uninstall_vscode_keys() { vsk uninstall; }
+label_zed_keys() { echo "Zed keys"; }
+title_zed_keys() { echo "Zed: kitty's keys in its terminal, alt+1..4 for the panels, add cursors"; }
+detail_zed_keys() { echo "a marked block from bluefeels/editors/zed-keymap.jsonc in ~/.config/zed/keymap.json"; }
+touches_zed_keys() { echo "$zdk_file"; }
+zdk() { bluefeels_ek "$1" "$zdk_file" "$zdk_src" Zed zed zeditor; }   # (some distros call it zeditor)
+state_zed_keys() { NOTE=""; zdk state; }
+install_zed_keys() { zdk install; }
+uninstall_zed_keys() { zdk uninstall; }
 
 # --------------------------------------------------------------- Desktop ---
 # GNOME extensions and shortcuts (came from unikit, tasks/14): Window Calls, Alt+Tab after

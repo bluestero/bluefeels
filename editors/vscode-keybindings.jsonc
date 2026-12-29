@@ -1,0 +1,84 @@
+  // bluefeels' keys (fk install vscode-keys). Your own entries go below this block: they win.
+  // Collapsing the files and folders.
+  {
+    "key": "ctrl+k ctrl+e",
+    "command": "workbench.files.action.collapseExplorerFolders",
+  },
+
+  // Free Shift+Alt+Up/Down (on Linux these add cursors by default)
+  { "key": "shift+alt+down", "command": "-editor.action.insertCursorBelow" },
+  { "key": "shift+alt+up", "command": "-editor.action.insertCursorAbove" },
+
+  // Duplicate line down/up
+  {
+    "key": "shift+alt+down",
+    "command": "editor.action.copyLinesDownAction",
+    "when": "editorTextFocus && !editorReadonly",
+  },
+  {
+    "key": "shift+alt+up",
+    "command": "editor.action.copyLinesUpAction",
+    "when": "editorTextFocus && !editorReadonly",
+  },
+
+  // Add cursor below/above, by logical line (ignores soft wrap)
+  {
+    "key": "ctrl+alt+down",
+    "command": "editor.action.insertCursorBelow",
+    "when": "editorTextFocus",
+    "args": { "logicalLine": true },
+  },
+  {
+    "key": "ctrl+alt+up",
+    "command": "editor.action.insertCursorAbove",
+    "when": "editorTextFocus",
+    "args": { "logicalLine": true },
+  },
+
+  // Unbind Ctrl+Alt+Up/Down for cursor adding
+  { "key": "ctrl+alt+down", "command": "-editor.action.insertCursorBelow" },
+  {
+    "key": "ctrl+alt+up",
+    "command": "-editor.action.insertCursorAbove",
+  },
+  {
+    "key": "shift+alt+f",
+    "command": "editor.action.formatDocument",
+    "when": "editorHasDocumentFormattingProvider && editorTextFocus && !editorReadonly && !inCompositeEditor",
+  },
+  {
+    "key": "ctrl+shift+i",
+    "command": "-editor.action.formatDocument",
+    "when": "editorHasDocumentFormattingProvider && editorTextFocus && !editorReadonly && !inCompositeEditor",
+  },
+  {
+    "key": "shift+alt+f",
+    "command": "-filesExplorer.findInFolder",
+    "when": "explorerResourceIsFolder && filesExplorerFocus && foldersViewVisible && !inputFocus",
+  },
+  {
+    "key": "shift+alt+f",
+    "command": "-search.action.restrictSearchToFolder",
+    "when": "folderMatchWithResourceFocus && searchViewletVisible",
+  },
+
+  // Rename the terminal tab (same key as kitty and Zed)
+  {
+    "key": "ctrl+shift+r",
+    "command": "workbench.action.terminal.rename",
+    "when": "terminalFocus",
+  },
+
+  // Terminal: delete part of a word / the whole word (same keys as kitty and Zed)
+  {
+    "key": "ctrl+backspace",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": { "text": "\u001b\u007f" },
+    "when": "terminalFocus",
+  },
+  {
+    "key": "alt+backspace",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": { "text": "\u0017" },
+    "when": "terminalFocus",
+  },

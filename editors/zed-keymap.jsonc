@@ -1,0 +1,103 @@
+  // bluefeels' keys (fk install zed-keys). Your own entries go below this block: they win.
+  // 1. Global panel navigation.
+  //    alt-1 = editor, alt-2 = terminal, alt-3 = project panel, alt-4 = agent panel.
+  //    Zed only ships ToggleFocus for panels, so each panel below maps its own key
+  //    to null. That way pressing the key again keeps focus instead of toggling away.
+  {
+    "context": "Workspace",
+    "bindings": {
+      "alt-1": "workspace::FocusCenterPane",
+      "alt-2": "terminal_panel::ToggleFocus",
+      "alt-3": "project_panel::ToggleFocus",
+      "alt-4": "agent::ToggleFocus",
+      "ctrl-k ctrl-e": "project_panel::CollapseAllEntries",
+    },
+  },
+
+  // 2. Override Pane/Editor defaults (e.g. alt-N = pane::ActivateItem) that would
+  //    otherwise swallow these keys in editors, the terminal pane and the agent input.
+  {
+    "context": "Pane || Editor",
+    "bindings": {
+      "alt-1": "workspace::FocusCenterPane",
+      "alt-2": "terminal_panel::ToggleFocus",
+      "alt-3": "project_panel::ToggleFocus",
+      "alt-4": "agent::ToggleFocus",
+    },
+  },
+
+  // 3. "Focus, don't toggle": no-op when you're already in the target panel
+  {
+    "context": "Terminal",
+    "bindings": {
+      "alt-2": null,
+      "shift-enter": ["terminal::SendText", "\u001b\r"],
+    },
+  },
+  {
+    "context": "ProjectPanel",
+    "bindings": {
+      "alt-3": null,
+    },
+  },
+  {
+    "context": "AgentPanel || AgentPanel > Editor",
+    "bindings": {
+      "alt-4": null,
+    },
+  },
+
+  // 4. Terminal Tab Management
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-n": "workspace::NewTerminal",
+      "ctrl-w": "pane::CloseActiveItem",
+      // delete part of a word / the whole word (same as kitty)
+      "ctrl-backspace": ["terminal::SendText", "\u001b\u007f"],
+      "alt-backspace": ["terminal::SendText", "\u0017"],
+    },
+  },
+
+  // 5. Vim Insertion Mode
+  {
+    "context": "Editor && vim_mode == insert",
+    "bindings": {
+      "j k": "vim::NormalBefore",
+    },
+  },
+
+  // 6. Line duplication and multi-cursor
+  {
+    "context": "Editor",
+    "bindings": {
+      "shift-alt-down": "editor::DuplicateLineDown",
+      "shift-alt-up": "editor::DuplicateLineUp",
+      "ctrl-alt-down": [
+        "editor::AddSelectionBelow",
+        { "skip_soft_wrap": true },
+      ],
+      "ctrl-alt-up": ["editor::AddSelectionAbove", { "skip_soft_wrap": true }],
+    },
+  },
+  // 7. Tab cycle linearly
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-tab": null,
+      "ctrl-shift-tab": null,
+    },
+  },
+  {
+    "context": "Pane",
+    "bindings": {
+      "ctrl-tab": "pane::ActivateNextItem",
+      "ctrl-shift-tab": "pane::ActivatePreviousItem",
+    },
+  },
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-shift-r": "terminal::RenameTerminal"
+    }
+  },
