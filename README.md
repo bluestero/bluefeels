@@ -53,7 +53,7 @@ so `fk install` sets them up any time, never `tk install`. Nothing is ticked unt
 | `k-bg` | background picker: live preview, brightness, opacity, accent colours from the image |
 | `k-theme` | colour themes with live preview: your short list plus kitty's 400+ |
 | `k-icon` | pick kitty's app icon |
-| `k-config` | edit kitty's config; kitty reloads it on save |
+| `k-config` | edit your kitty settings (your patch, so updates never touch them) |
 | `fk configs` | switch each app's preset: bluefeels', the app's default, or yours |
 
 <details>
